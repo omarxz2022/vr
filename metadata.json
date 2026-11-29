@@ -1,0 +1,6 @@
+{
+  "name": "WireVR",
+  "description": "Low-latency wired 6DoF SteamVR headset and real-time IMU head tracking app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

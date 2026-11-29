@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">WireVR</string>
+
+    <!-- Navigation -->
+    <string name="nav_telemetry">Telemetry</string>
+    <string name="nav_vr_view">VR View</string>
+    <string name="nav_tuning">6DoF Tuning</string>
+    <string name="nav_usb_link">USB Link</string>
+
+    <!-- Dashboard & Status -->
+    <string name="hero_subtitle">Wired 6DoF SteamVR Head-Tracking &amp; Stereo Display</string>
+    <string name="status_wired_locked">WIRED USB LOCKED</string>
+    <string name="status_lan_allowed">USB + LAN FALLBACK</string>
+    <string name="status_streaming">STREAMING POSE</string>
+    <string name="status_standby">TRACKING READY</string>
+    <string name="status_calibrating">CALIBRATING BIAS…</string>
+
+    <!-- Actions -->
+    <string name="action_recenter">Zero &amp; Recenter</string>
+    <string name="action_calibrate_bias">Calibrate IMU Bias</string>
+    <string name="action_launch_vr">Enter VR Headset</string>
+    <string name="action_exit_vr">Exit VR</string>
+    <string name="action_start_link">Start USB Link</string>
+    <string name="action_stop_link">Stop USB Link</string>
+    <string name="action_export_bridge">Export PC Bridge Script</string>
+    <string name="action_copy_adb">Copy ADB Tunnel Command</string>
+
+    <!-- Sections -->
+    <string name="section_head_position">Physical Head Displacement (XYZ)</string>
+    <string name="section_orientation">Head Orientation (RPY / Quat)</string>
+    <string name="section_radar">Top-Down Room Displacement Radar</string>
+    <string name="section_sensor_health">Real-Time Sensor Pipeline</string>
+    <string name="section_connection_mode">Wired-Only Transport Guard</string>
+    <string name="section_protocol">SteamVR Telemetry Protocol</string>
+    <string name="section_optics">Headset Optics &amp; Distortion</string>
+    <string name="section_tracking_tuning">6DoF Inertial &amp; ZUPT Calibration</string>
+    <string name="section_vio_boost">Camera Optical-Flow Drift Guard</string>
+</resources>
