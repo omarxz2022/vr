@@ -111,24 +111,28 @@ fun CalibrationScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        MountOrientation.entries.forEach { mode ->
-                            val selected = settings.mountOrientation == mode
-                            FilterChip(
-                                selected = selected,
-                                onClick = {
-                                    onUpdateSettings { it.copy(mountOrientation = mode) }
-                                },
-                                label = { Text(mode.label, maxLines = 1) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = CyanPrimary.copy(alpha = 0.2f),
-                                    selectedLabelColor = CyanPrimary
-                                ),
-                                modifier = Modifier.weight(1f)
-                            )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MountOrientation.entries.chunked(2).forEach { rowModes ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowModes.forEach { mode ->
+                                    val selected = settings.mountOrientation == mode
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = {
+                                            onUpdateSettings { it.copy(mountOrientation = mode) }
+                                        },
+                                        label = { Text(mode.label, maxLines = 1) },
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = CyanPrimary.copy(alpha = 0.2f),
+                                            selectedLabelColor = CyanPrimary
+                                        ),
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

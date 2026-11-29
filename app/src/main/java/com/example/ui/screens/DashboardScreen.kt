@@ -555,6 +555,35 @@ fun DashboardScreen(
                 }
             }
         }
+
+        // Quick Start Guide
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = SlateSurface),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, SlateBorder, RoundedCornerShape(16.dp))
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Quick Start: How to Use WireVR",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = CyanPrimary
+                    )
+                    Text(
+                        text = "1. Hold phone still for 1s and tap Zero & Recenter.\n" +
+                            "2. Step left/right (X), crouch/stand (Y), or walk forward/back (Z) — tap Enter VR Headset to see the 3D space move with your head.\n" +
+                            "3. For PC SteamVR: connect USB-C, open USB Link, copy the ADB tunnel command, and export/run wirevr_pc_bridge.py on your PC.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -14,8 +14,10 @@ enum class TelemetryProtocol(val displayName: String, val packetBytes: Int, val 
 }
 
 enum class MountOrientation(val label: String) {
-    LANDSCAPE_LEFT("Landscape Headset (USB Right)"),
-    PORTRAIT_TEST("Portrait Handheld (Desk Test)")
+    AUTO("Auto (Screen Rotation)"),
+    LANDSCAPE_LEFT("Landscape Left (USB Right)"),
+    LANDSCAPE_RIGHT("Landscape Right (USB Left)"),
+    PORTRAIT_TEST("Portrait (Upright)")
 }
 
 data class Vec3(
@@ -116,15 +118,15 @@ data class TrackerSettings(
     val videoPort: Int = 5556,
     val protocol: TelemetryProtocol = TelemetryProtocol.SVR1_BINARY,
     val targetRateHz: Int = 250,
-    val mountOrientation: MountOrientation = MountOrientation.LANDSCAPE_LEFT,
+    val mountOrientation: MountOrientation = MountOrientation.AUTO,
     val ipdMm: Float = 63.5f,
     val fovDeg: Float = 95f,
     val distortionK1: Float = 0.22f,
     val distortionK2: Float = 0.08f,
     val translationScale: Float = 1.0f,
-    val zuptAccelThreshold: Float = 0.14f,
-    val zuptGyroThreshold: Float = 0.045f,
-    val velocityDamping: Float = 0.965f,
+    val zuptAccelThreshold: Float = 0.18f,
+    val zuptGyroThreshold: Float = 0.060f,
+    val velocityDamping: Float = 0.960f,
     val playAreaRadiusMeters: Float = 2.5f,
     val useOpticalFlowBoost: Boolean = false,
     val showInVrHud: Boolean = true

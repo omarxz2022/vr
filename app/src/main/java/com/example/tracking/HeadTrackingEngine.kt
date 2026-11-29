@@ -5,9 +5,12 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.view.Display
+import android.view.Surface
 import com.example.model.CalibrationState
 import com.example.model.HeadPose
 import com.example.model.Quaternion
@@ -25,6 +28,22 @@ import kotlin.math.sqrt
 class HeadTrackingEngine(context: Context) : SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager
+
+    @Volatile
+    private var currentDisplayRotation: Int =
+        displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = updateDisplayRotation()
+        override fun onDisplayRemoved(displayId: Int) = updateDisplayRotation()
+        override fun onDisplayChanged(displayId: Int) = updateDisplayRotation()
+    }
+
+    private fun updateDisplayRotation() {
+        currentDisplayRotation =
+            displayManager?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: Surface.ROTATION_0
+    }
 
     private val gameRotationSensor: Sensor? =
         sensorManager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
@@ -116,12 +135,15 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
         if (isRunning) return
         isRunning = true
 
+        updateDisplayRotation()
         val thread = HandlerThread("WireVR-IMU", Process.THREAD_PRIORITY_FOREGROUND).apply {
             start()
         }
         sensorThread = thread
         val handler = Handler(thread.looper)
         sensorHandler = handler
+
+        displayManager?.registerDisplayListener(displayListener, handler)
 
         gameRotationSensor?.let { registerFastestWithFallback(it, handler) }
         if (linearAccelSensor != null) {
@@ -133,6 +155,9 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
             registerFastestWithFallback(rawAccelSensor, handler)
         }
         gyroSensor?.let { registerFastestWithFallback(it, handler) }
+
+        // Run quick initial bias zeroing so resting sensor offsets don't cause initial drift
+        startBiasCalibration(durationNs = 650_000_000L)
     }
 
     private fun registerFastestWithFallback(sensor: Sensor, handler: Handler) {
@@ -146,6 +171,7 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
     fun stop() {
         if (!isRunning) return
         isRunning = false
+        displayManager?.unregisterDisplayListener(displayListener)
         sensorManager.unregisterListener(this)
         sensorThread?.quitSafely()
         sensorThread = null
@@ -164,7 +190,10 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
         publishPose(System.nanoTime(), forceUi = true)
     }
 
-    fun startBiasCalibration() {
+    private var calibDurationNs = 1_500_000_000L
+
+    fun startBiasCalibration(durationNs: Long = 1_500_000_000L) {
+        calibDurationNs = durationNs
         calibStartNs = 0L
         calibAccelSumX = 0.0
         calibAccelSumY = 0.0
@@ -200,7 +229,8 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
                 val sensorQuat = Math3D.quaternionFromRotationVector(event.values)
                 rawSteamVrOrientation = Math3D.androidRotationToSteamVr(
                     sensorQuat,
-                    settings.mountOrientation
+                    settings.mountOrientation,
+                    currentDisplayRotation
                 )
                 publishPose(nowNs, forceUi = false)
             }
@@ -219,7 +249,11 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
                 val corrGy = gy - gyroBiasDevice.y
                 val corrGz = gz - gyroBiasDevice.z
                 lastGyroDevice = Vec3(corrGx, corrGy, corrGz)
-                lastGyroHeadset = Math3D.deviceVecToHeadsetVec(lastGyroDevice, settings.mountOrientation)
+                lastGyroHeadset = Math3D.deviceVecToHeadsetVec(
+                    lastGyroDevice,
+                    settings.mountOrientation,
+                    currentDisplayRotation
+                )
 
                 // Fallback orientation integration if hardware rotation vector is missing
                 if (gameRotationSensor == null) {
@@ -275,7 +309,11 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
             y = ay - linearAccelBiasDevice.y,
             z = az - linearAccelBiasDevice.z
         )
-        val headsetAccel = Math3D.deviceVecToHeadsetVec(devAccel, currentSettings.mountOrientation)
+        val headsetAccel = Math3D.deviceVecToHeadsetVec(
+            devAccel,
+            currentSettings.mountOrientation,
+            currentDisplayRotation
+        )
         val centeredOrientation = (yawReferenceInv * rawSteamVrOrientation).normalized()
         val worldAccel = centeredOrientation.rotateVector(headsetAccel)
 
@@ -325,7 +363,7 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
 
     private fun checkCalibrationFinish(nowNs: Long) {
         val elapsedNs = nowNs - calibStartNs
-        val durationNs = 1_500_000_000L
+        val durationNs = calibDurationNs
         val progress = (elapsedNs.toFloat() / durationNs.toFloat()).coerceIn(0f, 1f)
         if (elapsedNs >= durationNs) {
             if (calibAccelCount > 0) {
@@ -370,7 +408,8 @@ class HeadTrackingEngine(context: Context) : SensorEventListener {
                     fallbackOrientation = (fallbackOrientation * dq).normalized()
                     rawSteamVrOrientation = Math3D.androidRotationToSteamVr(
                         fallbackOrientation,
-                        settings.mountOrientation
+                        settings.mountOrientation,
+                        currentDisplayRotation
                     )
                 }
             }

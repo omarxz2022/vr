@@ -150,9 +150,9 @@ class WireVrViewModel(application: Application) : AndroidViewModel(application) 
         updateSettings { current ->
             current.copy(
                 translationScale = 1.0f,
-                zuptAccelThreshold = 0.14f,
-                zuptGyroThreshold = 0.045f,
-                velocityDamping = 0.965f,
+                zuptAccelThreshold = 0.18f,
+                zuptGyroThreshold = 0.060f,
+                velocityDamping = 0.960f,
                 playAreaRadiusMeters = 2.5f
             )
         }

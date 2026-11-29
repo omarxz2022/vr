@@ -42,7 +42,7 @@ class SettingsRepository(private val context: Context) {
 
     val settingsFlow: Flow<TrackerSettings> = context.wireVrDataStore.data.map { prefs ->
         val protocolName = prefs[Keys.PROTOCOL] ?: TelemetryProtocol.SVR1_BINARY.name
-        val mountName = prefs[Keys.MOUNT_ORIENTATION] ?: MountOrientation.LANDSCAPE_LEFT.name
+        val mountName = prefs[Keys.MOUNT_ORIENTATION] ?: MountOrientation.AUTO.name
 
         TrackerSettings(
             wiredOnlyMode = prefs[Keys.WIRED_ONLY_MODE] ?: true,
@@ -53,15 +53,15 @@ class SettingsRepository(private val context: Context) {
                 .getOrDefault(TelemetryProtocol.SVR1_BINARY),
             targetRateHz = prefs[Keys.TARGET_RATE_HZ] ?: 250,
             mountOrientation = runCatching { MountOrientation.valueOf(mountName) }
-                .getOrDefault(MountOrientation.LANDSCAPE_LEFT),
+                .getOrDefault(MountOrientation.AUTO),
             ipdMm = prefs[Keys.IPD_MM] ?: 63.5f,
             fovDeg = prefs[Keys.FOV_DEG] ?: 95f,
             distortionK1 = prefs[Keys.DISTORTION_K1] ?: 0.22f,
             distortionK2 = prefs[Keys.DISTORTION_K2] ?: 0.08f,
             translationScale = prefs[Keys.TRANSLATION_SCALE] ?: 1.0f,
-            zuptAccelThreshold = prefs[Keys.ZUPT_ACCEL_THRESHOLD] ?: 0.14f,
-            zuptGyroThreshold = prefs[Keys.ZUPT_GYRO_THRESHOLD] ?: 0.045f,
-            velocityDamping = prefs[Keys.VELOCITY_DAMPING] ?: 0.965f,
+            zuptAccelThreshold = prefs[Keys.ZUPT_ACCEL_THRESHOLD] ?: 0.18f,
+            zuptGyroThreshold = prefs[Keys.ZUPT_GYRO_THRESHOLD] ?: 0.060f,
+            velocityDamping = prefs[Keys.VELOCITY_DAMPING] ?: 0.960f,
             playAreaRadiusMeters = prefs[Keys.PLAY_AREA_RADIUS] ?: 2.5f,
             useOpticalFlowBoost = prefs[Keys.USE_OPTICAL_FLOW] ?: false,
             showInVrHud = prefs[Keys.SHOW_IN_VR_HUD] ?: true
@@ -80,16 +80,16 @@ class SettingsRepository(private val context: Context) {
                 }.getOrDefault(TelemetryProtocol.SVR1_BINARY),
                 targetRateHz = prefs[Keys.TARGET_RATE_HZ] ?: 250,
                 mountOrientation = runCatching {
-                    MountOrientation.valueOf(prefs[Keys.MOUNT_ORIENTATION] ?: MountOrientation.LANDSCAPE_LEFT.name)
-                }.getOrDefault(MountOrientation.LANDSCAPE_LEFT),
+                    MountOrientation.valueOf(prefs[Keys.MOUNT_ORIENTATION] ?: MountOrientation.AUTO.name)
+                }.getOrDefault(MountOrientation.AUTO),
                 ipdMm = prefs[Keys.IPD_MM] ?: 63.5f,
                 fovDeg = prefs[Keys.FOV_DEG] ?: 95f,
                 distortionK1 = prefs[Keys.DISTORTION_K1] ?: 0.22f,
                 distortionK2 = prefs[Keys.DISTORTION_K2] ?: 0.08f,
                 translationScale = prefs[Keys.TRANSLATION_SCALE] ?: 1.0f,
-                zuptAccelThreshold = prefs[Keys.ZUPT_ACCEL_THRESHOLD] ?: 0.14f,
-                zuptGyroThreshold = prefs[Keys.ZUPT_GYRO_THRESHOLD] ?: 0.045f,
-                velocityDamping = prefs[Keys.VELOCITY_DAMPING] ?: 0.965f,
+                zuptAccelThreshold = prefs[Keys.ZUPT_ACCEL_THRESHOLD] ?: 0.18f,
+                zuptGyroThreshold = prefs[Keys.ZUPT_GYRO_THRESHOLD] ?: 0.060f,
+                velocityDamping = prefs[Keys.VELOCITY_DAMPING] ?: 0.960f,
                 playAreaRadiusMeters = prefs[Keys.PLAY_AREA_RADIUS] ?: 2.5f,
                 useOpticalFlowBoost = prefs[Keys.USE_OPTICAL_FLOW] ?: false,
                 showInVrHud = prefs[Keys.SHOW_IN_VR_HUD] ?: true

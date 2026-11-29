@@ -1,5 +1,6 @@
 package com.example.tracking
 
+import android.view.Surface
 import com.example.model.MountOrientation
 import com.example.model.Quaternion
 import com.example.model.Vec3
@@ -15,16 +16,34 @@ object Math3D {
     private const val RAD_TO_DEG = (180.0 / PI).toFloat()
     private const val DEG_TO_RAD = (PI / 180.0).toFloat()
 
-    // Rotation from Android Portrait Device Frame to Landscape-Left VR Headset Frame (-90 deg around Z)
-    // X_vr = -Y_dev (right), Y_vr = +X_dev (up), Z_vr = +Z_dev (backward toward user, -Z_vr = forward)
-    private val Q_DEV_TO_LANDSCAPE_LEFT = Quaternion(
+    // Headset -> Device rotations for each physical mounting:
+    // LANDSCAPE_LEFT (Surface.ROTATION_90, top on left, USB on right):
+    //   X_head = -Y_dev, Y_head = +X_dev, Z_head = +Z_dev  =>  Device = RotZ(-90°) * Headset
+    private val Q_LANDSCAPE_LEFT_TO_DEV = Quaternion(
+        w = 0.70710677f,
+        x = 0f,
+        y = 0f,
+        z = -0.70710677f
+    )
+
+    // LANDSCAPE_RIGHT (Surface.ROTATION_270, top on right, USB on left):
+    //   X_head = +Y_dev, Y_head = -X_dev, Z_head = +Z_dev  =>  Device = RotZ(+90°) * Headset
+    private val Q_LANDSCAPE_RIGHT_TO_DEV = Quaternion(
         w = 0.70710677f,
         x = 0f,
         y = 0f,
         z = 0.70710677f
     )
 
-    // Rotation from Android ENU World (X=East, Y=North, Z=Up) to SteamVR Y-Up World (X=Right, Y=Up, Z=Backward/-Forward)
+    // PORTRAIT_180 (upside-down portrait):
+    private val Q_PORTRAIT_180_TO_DEV = Quaternion(
+        w = 0f,
+        x = 0f,
+        y = 0f,
+        z = 1f
+    )
+
+    // Rotation from Android ENU World (X=East, Y=North, Z=Up) to SteamVR Y-Up World (X=Right, Y=Up, Z=South/-Forward)
     // Equivalent to -90 deg around X: X_vr = X_enu, Y_vr = Z_enu, Z_vr = -Y_enu
     private val Q_ENU_TO_STEAMVR_WORLD = Quaternion(
         w = 0.70710677f,
@@ -33,38 +52,66 @@ object Math3D {
         z = 0f
     )
 
+    fun resolveEffectiveMount(
+        mountOrientation: MountOrientation,
+        displayRotation: Int
+    ): MountOrientation {
+        return when (mountOrientation) {
+            MountOrientation.AUTO -> when (displayRotation) {
+                Surface.ROTATION_90 -> MountOrientation.LANDSCAPE_LEFT
+                Surface.ROTATION_270 -> MountOrientation.LANDSCAPE_RIGHT
+                else -> MountOrientation.PORTRAIT_TEST
+            }
+            else -> mountOrientation
+        }
+    }
+
     /**
-     * Converts an Android GameRotationVector / RotationVector quaternion (which represents rotation
-     * from ENU world frame to device frame) into a SteamVR HMD orientation quaternion.
+     * Converts an Android GameRotationVector / RotationVector quaternion (which rotates Device -> ENU)
+     * into a SteamVR HMD orientation quaternion (rotates Head -> SteamVR World).
      */
     fun androidRotationToSteamVr(
         rawSensorQuat: Quaternion,
-        mountOrientation: MountOrientation
+        mountOrientation: MountOrientation,
+        displayRotation: Int = Surface.ROTATION_0
     ): Quaternion {
-        val qWorldToHead = when (mountOrientation) {
-            MountOrientation.LANDSCAPE_LEFT -> {
-                // Remap both world basis (ENU -> SteamVR) and head local basis (Device -> Headset Landscape)
-                (Q_ENU_TO_STEAMVR_WORLD * rawSensorQuat * Q_DEV_TO_LANDSCAPE_LEFT).normalized()
-            }
+        val effective = resolveEffectiveMount(mountOrientation, displayRotation)
+        val qHeadToDev = when (effective) {
+            MountOrientation.LANDSCAPE_LEFT -> Q_LANDSCAPE_LEFT_TO_DEV
+            MountOrientation.LANDSCAPE_RIGHT -> Q_LANDSCAPE_RIGHT_TO_DEV
             MountOrientation.PORTRAIT_TEST -> {
-                (Q_ENU_TO_STEAMVR_WORLD * rawSensorQuat).normalized()
+                if (mountOrientation == MountOrientation.AUTO && displayRotation == Surface.ROTATION_180) {
+                    Q_PORTRAIT_180_TO_DEV
+                } else {
+                    Quaternion.IDENTITY
+                }
             }
+            MountOrientation.AUTO -> Quaternion.IDENTITY
         }
-        return qWorldToHead
+        return (Q_ENU_TO_STEAMVR_WORLD * rawSensorQuat * qHeadToDev).normalized()
     }
 
     /**
      * Converts a 3D vector in Android device coordinates (e.g. linear acceleration, angular rate)
      * into headset-mounted local coordinates (Right=+X, Up=+Y, Backward=+Z).
      */
-    fun deviceVecToHeadsetVec(v: Vec3, mountOrientation: MountOrientation): Vec3 {
-        return when (mountOrientation) {
-            MountOrientation.LANDSCAPE_LEFT -> Vec3(
-                x = -v.y,
-                y = v.x,
-                z = v.z
-            )
-            MountOrientation.PORTRAIT_TEST -> v
+    fun deviceVecToHeadsetVec(
+        v: Vec3,
+        mountOrientation: MountOrientation,
+        displayRotation: Int = Surface.ROTATION_0
+    ): Vec3 {
+        val effective = resolveEffectiveMount(mountOrientation, displayRotation)
+        return when (effective) {
+            MountOrientation.LANDSCAPE_LEFT -> Vec3(x = -v.y, y = v.x, z = v.z)
+            MountOrientation.LANDSCAPE_RIGHT -> Vec3(x = v.y, y = -v.x, z = v.z)
+            MountOrientation.PORTRAIT_TEST -> {
+                if (mountOrientation == MountOrientation.AUTO && displayRotation == Surface.ROTATION_180) {
+                    Vec3(x = -v.x, y = -v.y, z = v.z)
+                } else {
+                    v
+                }
+            }
+            MountOrientation.AUTO -> v
         }
     }
 
@@ -73,7 +120,6 @@ object Math3D {
      * without tilting the horizon.
      */
     fun extractYawQuaternion(q: Quaternion): Quaternion {
-        // Forward vector in SteamVR is (0, 0, -1)
         val fwd = q.rotateVector(Vec3(0f, 0f, -1f))
         val yawRad = atan2(-fwd.x, -fwd.z)
         return fromAxisAngleY(yawRad)
@@ -135,13 +181,11 @@ object Math3D {
         eyeOffsetMeters: Float,
         outMatrix: FloatArray
     ) {
-        // Compute world camera position for this eye by shifting along head's right (+X) axis
         val right = q.rotateVector(Vec3(1f, 0f, 0f))
         val eyePosX = pos.x + right.x * eyeOffsetMeters
         val eyePosY = pos.y + right.y * eyeOffsetMeters
         val eyePosZ = pos.z + right.z * eyeOffsetMeters
 
-        // View matrix = R^T * T(-eyePos)
         val invQ = q.conjugate()
         val xx = invQ.x * invQ.x
         val yy = invQ.y * invQ.y
@@ -153,7 +197,6 @@ object Math3D {
         val wy = invQ.w * invQ.y
         val wz = invQ.w * invQ.z
 
-        // Column-major 4x4 rotation matrix for invQ
         val r00 = 1f - 2f * (yy + zz)
         val r10 = 2f * (xy + wz)
         val r20 = 2f * (xz - wy)
